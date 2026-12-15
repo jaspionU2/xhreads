@@ -2,38 +2,47 @@
 
 namespace App\Http\Services;
 
+use App\Helpers\CacheHelper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Redis;
 
 class LikeService
 {
-    public function __construct() {}
-
-    public function toggleLike(int $userId, string $resource, int $key) 
+    public function toggleLike(Model $model, int $userId, string $resource, int $key): bool
     {
-        $key = $this->getKey($resource, $key);
+        $cacheKey = $this->getKey($resource, $key);
 
-        if (Redis::sismember($key, $userId)) {
-            Redis::srem($key, $userId);
-            return false;
+        $result = $model->likedByUsers()->toggle($userId);
+        $liked = ! empty($result['attached']);
+
+        if ($liked) {
+            Redis::transaction(function ($redis) use ($cacheKey, $userId) {
+                $redis->sAdd($cacheKey, $userId);
+                $redis->expire($cacheKey, CacheHelper::DEFAULT_TTL);
+            });
+        } else {
+            Redis::sRem($cacheKey, $userId);
         }
 
-        Redis::sAdd($key, $userId);
+        $model->likes = $model->likedByUsers()->count();
+        $model->save();
 
-        return true;
+        return $liked;
     }
 
-    public function totalLikes(Model $model, string $resource, int $key)
+    public function totalLikes(Model $model, string $resource, int $key): int
     {
-        $key = $this->getKey($resource, $key);
+        $cacheKey = $this->getKey($resource, $key);
 
-        $value = Redis::scard($key);
-        if ($value !== null || $value !== false) return $value;
+        $likerIds = CacheHelper::setRemember(
+            $cacheKey,
+            fn (): array => $model->likedByUsers()->pluck('users.id')->all()
+        );
 
-        return $model->likedByUsers()->count();
+        return count($likerIds);
     }
-    
-    public function hasUserLiked(int $userId, string $resource, int $key)
+
+    public function hasUserLiked(int $userId, string $resource, int $key): bool
     {
         return (bool) Redis::sismember($this->getKey($resource, $key), $userId);
     }
@@ -42,8 +51,8 @@ class LikeService
     {
         return match ($resource) {
             'comment' => "comment:{$key}:likes",
-            'post'    => "post:{$key}:likes",
-            default   => throw new \InvalidArgumentException("Recurso inválido: {$resource}"),
+            'post' => "post:{$key}:likes",
+            default => throw new \InvalidArgumentException("Recurso inválido: {$resource}"),
         };
     }
 }

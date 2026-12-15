@@ -7,8 +7,8 @@ use App\Http\Services\PostFeedService;
 use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-
 
 class PostController extends Controller
 {
@@ -30,7 +30,7 @@ class PostController extends Controller
             return response()->json([
                 'html' => view('forum.partials.post-list', compact('posts', 'q'))->render(),
                 'total' => $posts->total(),
-                'q' => $q
+                'q' => $q,
             ]);
         }
 
@@ -52,7 +52,7 @@ class PostController extends Controller
     {
         $userId = Auth::id();
 
-        if (!$userId) {
+        if (! $userId) {
             return back()
                 ->withInput()
                 ->withErrors(['title' => 'Não foi possível publicar: nenhum autor disponível.']);
@@ -64,14 +64,14 @@ class PostController extends Controller
             'user_id' => $userId,
         ], $request->file('image'));
 
-        if (!$post->wasRecentlyCreated) {
+        if (! $post->wasRecentlyCreated) {
             return back()
                 ->withInput()
                 ->withErrors(['error' => 'O post não foi criado, falha na requisição.']);
         }
 
         return redirect('/')->with('post_created', 'Post publicado com sucesso!');
-    }   
+    }
 
     /**
      * Display the specified resource.
@@ -99,8 +99,7 @@ class PostController extends Controller
         if ($wasUpdated === null) {
             return back()
                 ->withErrors(['title' => 'Não foi possível atualizar: post não encontrado.']);
-        }
-        elseif (!$wasUpdated) {
+        } elseif (! $wasUpdated) {
             return back()
                 ->withErrors(['title' => 'Não foi possível atualizar: requisição mal formada.']);
         }
@@ -115,7 +114,7 @@ class PostController extends Controller
     {
         $wasDeletede = $postFeedService->deletePost($id, Auth::id() ?? null);
 
-        if (!$wasDeletede) {
+        if (! $wasDeletede) {
             return back()
                 ->withErrors(['title' => 'Não foi possível remover: post não encontrado.']);
         }
@@ -128,6 +127,11 @@ class PostController extends Controller
      */
     public function thread(Post $post): View
     {
-        return view('forum.thread', ['post' => $post]);
+        $user = Auth::user();
+        $profileImageUrl = $user?->path_image
+            ? Storage::url($user->path_image)
+            : null;
+
+        return view('forum.thread', compact('post', 'profileImageUrl'));
     }
 }

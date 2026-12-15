@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PagesTest extends TestCase
@@ -21,6 +22,32 @@ class PagesTest extends TestCase
         $this->get('/profile/edit')->assertOk()->assertSee('Editar perfil', false);
         $this->get('/config')->assertOk()->assertSee('Configurações', false);
         $this->get("/posts/{$post->id}")->assertOk()->assertSee('Voltar ao feed', false);
+    }
+
+    public function test_forum_layout_pages_receive_the_profile_image_url_from_their_controllers(): void
+    {
+        Storage::fake('public');
+        $imagePath = 'profile-images/avatar.png';
+        Storage::disk('public')->put($imagePath, 'image-data');
+        $user = User::factory()->create(['path_image' => $imagePath]);
+        $post = Post::factory()->create();
+        $expectedUrl = Storage::disk('public')->url($imagePath);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertViewHas('profileImageUrl', $expectedUrl)
+            ->assertSee('src="'.$expectedUrl.'"', false);
+
+        $this->get('/config')
+            ->assertOk()
+            ->assertViewHas('profileImageUrl', $expectedUrl)
+            ->assertSee('src="'.$expectedUrl.'"', false);
+
+        $this->get("/posts/{$post->id}")
+            ->assertOk()
+            ->assertViewHas('profileImageUrl', $expectedUrl)
+            ->assertSee('src="'.$expectedUrl.'"', false);
     }
 
     public function test_registro_redireciona_para_aviso_de_verificacao(): void

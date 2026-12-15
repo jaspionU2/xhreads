@@ -12,21 +12,13 @@ class PostLikesController extends Controller
     {
         $userId = Auth::id();
 
-        if (!$userId) {
+        if (! $userId) {
             return back()
                 ->withInput()
                 ->withErrors(['like' => 'Não salvou. Tentar de novo.']);
         }
-        
-        $likeService->toggleLike($userId, 'post', $post->id);
-        $likeService->totalLikes($post, 'post', $post->id);
 
-        $result = $post->likedByUsers()->toggle($userId);
-
-        $post->likes = $post->likedByUsers()->count();
-        $post->save();
-
-        $liked = count($result['attached'] ?? []) > 0;
+        $liked = $likeService->toggleLike($post, $userId, 'post', $post->id);
 
         return back()->with('post_liked', $liked ? 'Post curtido!' : 'Curtida removida.');
     }

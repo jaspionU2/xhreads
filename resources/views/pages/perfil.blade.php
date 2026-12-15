@@ -7,9 +7,17 @@
 
     <section class="mt-3 rounded-[10px] border border-[#E2E8F0] bg-white p-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <span class="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[24px] font-semibold text-[#1D4ED8]" aria-hidden="true">
-                {{ $user?->initial_name ?? 'V' }}
-            </span>
+            @if ($user->avatarUrl)
+                <img
+                    src="{{ $user->avatarUrl }}"
+                    alt="Foto de perfil de {{ $user->name }}"
+                    class="h-16 w-16 shrink-0 rounded-full object-cover"
+                >
+            @else
+                <span class="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[24px] font-semibold text-[#1D4ED8]" aria-hidden="true">
+                    {{ $user?->initial_name ?? 'V' }}
+                </span>
+            @endif
             <div class="min-w-0 flex-1">
                 <h1 class="truncate text-[20px] font-semibold tracking-tight">{{ $user?->name ?? 'Visitante' }}</h1>
                 <p class="mt-0.5 text-[14px] text-[#64748B]">Membro da comunidade · desde {{ $user?->member_since ?? '--/--' }}</p>

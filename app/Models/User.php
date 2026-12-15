@@ -4,10 +4,6 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 // use Database\Factories\UserFactory;
-use App\Models\CommentLikes;
-use App\Models\Comments;
-use App\Models\Post;
-use App\Models\PostLikes;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,13 +14,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'path_image', 'bio'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, MustVerifyEmailTrait;
+    use HasFactory, MustVerifyEmailTrait, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -40,12 +37,12 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    public function posts() : HasMany
+    public function posts(): HasMany
     {
         return $this->hasMany(Post::class);
     }
 
-    public function postComments() : HasMany
+    public function postComments(): HasMany
     {
         return $this->hasMany(Comments::class);
     }
@@ -58,8 +55,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'user_id',
             'post_id'
         )
-        ->using(PostLikes::class)
-        ->withTimestamps();
+            ->using(PostLikes::class)
+            ->withTimestamps();
     }
 
     public function likedComments(): BelongsToMany
@@ -70,8 +67,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'user_id',
             'comment_id'
         )
-        ->using(CommentLikes::class)
-        ->withTimestamps();
+            ->using(CommentLikes::class)
+            ->withTimestamps();
     }
 
     protected function initialName(): Attribute
@@ -86,10 +83,23 @@ class User extends Authenticatable implements MustVerifyEmail
     protected function memberSince(): Attribute
     {
         return Attribute::make(
-            get: fn(mixed $value, array $attributes) => !empty($attributes['name'])
+            get: fn (mixed $value, array $attributes) => !empty($attributes['name'])
                 ? (string) $this->created_at->year
                 : '--/--'
         );
     }
-}
 
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::make(
+            get: function () {
+
+                if ($this->path_image && Storage::disk('public')->exists($this->path_image)) {
+                    return Storage::url($this->path_image);
+                }
+
+                return null;
+            }
+        );
+    }
+}

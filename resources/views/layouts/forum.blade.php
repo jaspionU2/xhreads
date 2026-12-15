@@ -55,7 +55,16 @@
                     aria-label="Ver meu perfil"
                     class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#E2E8F0] text-[12px] font-semibold hover:ring-2 hover:ring-[#1D4ED8]/40 focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
                 >
-                    <span aria-hidden="true">{{ mb_substr(auth()->user()->name ?? 'V', 0, 1) }}</span>
+                    @if (auth()->user()->avatarUrl ?? null)
+                        <img
+                            src="{{ auth()->user()->avatarUrl  }}"
+                            alt=""
+                            aria-hidden="true"
+                            class="h-8 w-8 rounded-full object-cover"
+                        >
+                    @else
+                        <span aria-hidden="true">{{ mb_substr(auth()->user()->name ?? 'V', 0, 1) }}</span>
+                    @endif
                     <span class="sr-only">{{ auth()->user()->name ?? 'Visitante' }}</span>
                 </a>
             </div>

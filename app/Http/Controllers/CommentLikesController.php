@@ -12,21 +12,13 @@ class CommentLikesController extends Controller
     {
         $userId = Auth::id();
 
-        if (!$userId || !$comment) {
+        if (! $userId || ! $comment) {
             return back()
                 ->withInput()
                 ->withErrors(['like' => 'Não salvou. Tentar de novo.']);
         }
 
-        $likeService->toggleLike($userId, 'comment', $comment->id);
-        $likeService->totalLikes($comment, 'comment', $comment->id);
-
-        $result = $comment->likedByUsers()->toggle($userId);
-
-        $comment->likes = $comment->likedByUsers()->count();
-        $comment->save();
-
-        $liked = count($result['attached'] ?? []) > 0;
+        $liked = $likeService->toggleLike($comment, $userId, 'comment', $comment->id);
 
         return back()->with('comment_liked', $liked ? 'Comentário curtido!' : 'Curtida removida.');
     }

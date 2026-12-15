@@ -29,6 +29,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/posts/{post}/comments', [CommentsController::class, 'store']);
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::get('/profile/edit', [ProfileController::class, 'edit']);
+    Route::put('/profile/edit', [ProfileController::class, 'update']);
 });
 
 Route::get('/', [PostController::class, 'index']);
